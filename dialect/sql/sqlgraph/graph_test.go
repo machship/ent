@@ -2107,6 +2107,60 @@ func TestUpdateNodeLockedExists(t *testing.T) {
 	require.NoError(t, mock.ExpectationsWereMet())
 }
 
+// SQL Server does not accept EXISTS as a bare select expression, so the
+// existence check after an update that matched nothing must wrap it in CASE.
+func TestUpdateNodeSQLServerExists(t *testing.T) {
+	for _, tt := range []struct {
+		name    string
+		found   int64
+		wantErr string
+	}{
+		{name: "not found", found: 0, wantErr: "record with id 1 not found in table users"},
+		{name: "found", found: 1},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			db, mock, err := sqlmock.New()
+			require.NoError(t, err)
+			mock.ExpectBegin()
+			mock.ExpectExec(escape("UPDATE [users] SET [name] = @p1 WHERE [id] = @p2 AND [name] = @p3")).
+				WithArgs("b", 1, "a").
+				WillReturnResult(sqlmock.NewResult(0, 0))
+			mock.ExpectQuery(escape("SELECT CASE WHEN EXISTS (SELECT * FROM [users] WHERE [id] = @p1 AND [name] = @p2) THEN 1 ELSE 0 END")).
+				WithArgs(1, "a").
+				WillReturnRows(sqlmock.NewRows([]string{"exists"}).
+					AddRow(tt.found))
+			if tt.wantErr != "" {
+				mock.ExpectRollback()
+			} else {
+				mock.ExpectCommit()
+			}
+			err = UpdateNode(context.Background(), sql.OpenDB(dialect.SQLServer, db), &UpdateSpec{
+				Node: &NodeSpec{
+					Table:   "users",
+					Columns: []string{"id", "name"},
+					ID:      &FieldSpec{Column: "id", Type: field.TypeInt, Value: 1},
+				},
+				Predicate: func(s *sql.Selector) {
+					s.Where(sql.EQ("name", "a"))
+				},
+				Fields: FieldMut{
+					Set: []*FieldSpec{
+						{Column: "name", Type: field.TypeString, Value: "b"},
+					},
+				},
+			})
+			if tt.wantErr != "" {
+				require.EqualError(t, err, tt.wantErr)
+				var nf *NotFoundError
+				require.ErrorAs(t, err, &nf)
+			} else {
+				require.NoError(t, err)
+			}
+			require.NoError(t, mock.ExpectationsWereMet())
+		})
+	}
+}
+
 func TestExecUpdateNode(t *testing.T) {
 	db, mock, err := sqlmock.New()
 	require.NoError(t, err)

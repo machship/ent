@@ -1385,7 +1385,15 @@ func (u *updater) ensureExists(ctx context.Context) error {
 	if exists.Dialect() == dialect.MySQL {
 		exists.ForUpdate()
 	}
-	query, args := u.builder.SelectExpr(sql.Exists(exists)).Query()
+	var expr sql.Querier = sql.Exists(exists)
+	// SQL Server does not accept EXISTS as a select expression, so it is wrapped
+	// in a CASE that yields 1 or 0, which ScanBool converts to a bool.
+	if exists.Dialect() == dialect.SQLServer {
+		expr = sql.ExprFunc(func(b *sql.Builder) {
+			b.WriteString("CASE WHEN ").Join(sql.Exists(exists)).WriteString(" THEN 1 ELSE 0 END")
+		})
+	}
+	query, args := u.builder.SelectExpr(expr).Query()
 	rows := &sql.Rows{}
 	if err := u.tx.Query(ctx, query, args, rows); err != nil {
 		return err
