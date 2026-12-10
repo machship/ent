@@ -21,9 +21,10 @@ possible.
 
 - `doc` - Documentation code for `entgo.io` (uses [Docusaurus](https://docusaurus.io)).
   - `doc/md` - Markdown files for documentation.
-  - `doc/website` - Website code and assets.
 
-  In order to test your documentation changes, run `npm start` from the `doc/website` directory, and open [localhost:3000](http://localhost:3000/).
+  MachShip fork: `doc/website` (the Docusaurus site for entgo.io) is removed from this fork. We
+  don't build or publish the docs, and its dependencies only raised Dependabot alerts. Preview
+  documentation changes against upstream `ent/ent`.
 
 # Run integration tests
 If you touch any file in `entc`, run the following commands in `entc/integration` and 'examples' dirs:
