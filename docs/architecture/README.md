@@ -23,8 +23,11 @@ The changes are on branch **`sqlserver`**, not on the default branch `master`.
 In total about 800 lines across `dialect/dialect.go`, `dialect/sql/builder.go` (+ tests),
 `dialect/sql/schema/atlas.go` and `dialect/sql/schema/sqlserver.go`.
 
-`master` is upstream `ent/ent` master plus MachShip's Dependabot fixes for the Go modules and
-the docs website (PR #10, Nov 2026 Docusaurus cleanup). Those fixes are not on `sqlserver`.
+`master` is upstream `ent/ent` master plus MachShip's Dependabot fixes for the Go modules
+(PR #10). The Docusaurus docs site (`doc/website`) was removed from `master` in Dec 2026: nothing
+builds or publishes it, and it was the source of almost every Dependabot alert. When an upstream
+merge touches `doc/website`, resolve the modify/delete conflict by deleting it again. None of this
+is on `sqlserver`.
 Other branches: `sync/upstream-2026-10` and `fix/sqlserver-output` are merged work branches.
 
 ## Who imports it
@@ -32,12 +35,15 @@ Other branches: `sync/upstream-2026-10` and `fix/sqlserver-output` are merged wo
 Consumers keep `entgo.io/ent` in their imports and swap the module with a `replace` directive:
 
 ```
-replace entgo.io/ent => github.com/machship/ent v0.0.0-<date>-<sqlserver commit>
+replace entgo.io/ent => github.com/machship/ent v0.14.7-machship.1
 ```
 
-| Repo | Pinned commit (on `sqlserver`) | Use |
+A tag (`v<upstream>-machship.<n>`, cut on `sqlserver`) is preferred. Older consumers pin a
+pseudo-version (`v0.0.0-<date>-<sqlserver commit>`).
+
+| Repo | Pinned (on `sqlserver`) | Use |
 |---|---|---|
-| machship-v4 (`github.com/machship/tms-poc`) | `59cba639` (2026-10-27) | Maps existing MachShip SQL Server tables (`carrier`, `companycarrier`) through ent |
+| machship-v4 (`github.com/machship/tms-poc`) | tag `v0.14.7-machship.1` = `59cba639` (2026-10-27) | Maps existing MachShip SQL Server tables (`carrier`, `companycarrier`) through ent |
 | data-gateway | `ef4724cde5ee` (2025-12-15) | Typed access to MachShip SQL Server data |
 | machship-go (archived) | `62acc342f424` (2026-01-29) | |
 
@@ -50,8 +56,8 @@ lines: importers list `github.com/machship/ent` under `packages`.
 
 ## Publishing
 
-No release workflow and no tags of our own. Consumers fetch a pseudo-version from the
-`sqlserver` branch through the Go toolchain with `GOPRIVATE=github.com/machship`. The upstream
+No release workflow. Tags are cut by hand on `sqlserver` (`v0.14.7-machship.1`). Consumers fetch
+a tag or a pseudo-version from the `sqlserver` branch through the Go toolchain with `GOPRIVATE=github.com/machship`. The upstream
 CI workflows (`ci.yml`, `atlas-ci-public.yaml`) are still in the repo.
 
 ## Running in k8s
